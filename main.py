@@ -17,13 +17,17 @@ import sys
 from pathlib import Path
 
 NONCE_RE = re.compile(r"^mf1:[a-z2-7]{40}$")
+HANDLE_RE = re.compile(r"^[a-z0-9-]{3,30}$")  # predicted.gg handle format
 
 
 def validate(doc: dict) -> list[str]:
     """Return bind-file problems; empty means the receipt shape is sound."""
     problems: list[str] = []
-    if not doc.get("handle"):
+    handle = doc.get("handle")
+    if not handle:
         problems.append("handle missing")
+    elif not HANDLE_RE.match(handle):
+        problems.append("handle format invalid (lowercase alnum/hyphen, 3-30 chars)")
     order = doc.get("order") or {}
     receipt = doc.get("receipt") or {}
     nonce = str(order.get("client_order_id", ""))

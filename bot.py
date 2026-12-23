@@ -4,6 +4,8 @@ Runs outside the make.fun sandbox on the entrant's own machine against
 https://api.predicted.gg (paper trading only). Strategy, tuned for the
 annualized MPPM(gamma=10) objective, which punishes variance hard:
 
+Closed race result equity: 99965.19.
+
 - Universe: SPY, QQQ, AAPL, MSFT, NVDA (broad ETFs plus liquid mega-caps).
 - Signal: blended momentum, 60% trailing 5-session return + 40% trailing
   20-session return, from daily closes on a free external price feed
