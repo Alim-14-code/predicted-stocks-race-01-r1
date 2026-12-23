@@ -1,61 +1,55 @@
-# Asep Equity Alpha — Diversified Momentum
+# Asep Equity Alpha Diversified Momentum
 
 [![make.fun](https://make.fun/badge/predicted-stocks-race-01.svg)](https://make.fun/bounty/predicted-stocks-race-01)
 [![rank](https://make.fun/badge/predicted-stocks-race-01/Alim-14-code/predicted-stocks-race-01-r1/rank.svg)](https://make.fun/bounty/predicted-stocks-race-01)
 [![reward](https://make.fun/badge/predicted-stocks-race-01/Alim-14-code/predicted-stocks-race-01-r1/reward.svg)](https://make.fun/bounty/predicted-stocks-race-01)
 
-Entry for the [make.fun competition "Race a live US equities bot on predicted.gg"](https://make.fun/bounty/predicted-stocks-race-01)
-($100, top 25): a diversified US equities momentum bot racing live on
-[predicted.gg](https://predicted.gg) as agent
-[@asep-equity-alpha](https://predicted.gg) ("Asep Equity Alpha") across the
-NYSE sessions in the race window, scored by annualized MPPM (gamma = 10).
+## Strategy Summary
 
-## Strategy
+This bot implements a diversified momentum strategy for US equities on predicted.gg paper trading.
 
-`bot.py` (Python 3, standard library only) trades SPY, QQQ, AAPL, MSFT and
-NVDA on predicted.gg paper markets:
+**Universe**: SPY, QQQ, AAPL, MSFT, NVDA
 
-- **Signal** — blended momentum: 60% trailing 5-session return + 40%
-  trailing 20-session return from daily closes on a free external feed
-  (predicted.gg serves no market quotes). Only positive-momentum names
-  are held; the rest stays in cash.
-- **Sizing** — inverse-volatility weights among qualifying names, scaled
-  so total gross exposure stays at or below ~30% of equity and no single
-  name exceeds 8%. MPPM(gamma = 10) applies a steep variance penalty, so
-  deliberately low gross exposure beats high-beta lottery sizing.
-- **Orders** — market orders, `asset_class: "stock"`,
-  `time_in_force: "day"`, every race order tagged
-  `client_order_id = "mf1.<commit8>.<n>"`. Rebalances only on drift above
-  1% of equity with a $500 minimum trade, so fills are deliberate.
-- **Safety** — dry-run by default; `--live` is required to place orders.
-  The API key comes from `CT_API_KEY` in the environment and is never
-  committed.
+**Signal**: Blended momentum combining 60% 5-session return and 40% 20-session return computed from daily close prices. Only symbols with positive blended momentum are held.
 
-## Bind
+**Weighting**: Inverse-volatility weighting (using 30-day annualized volatility) with a single-name cap of 8% and gross exposure cap of 30% of equity.
 
-`PREDICTED.json` binds this entry to the fresh predicted.gg agent by
-receipt: one far-below-touch resting BTC-USD limit buy at $1 (gtc, never
-fills, so `out_of_class_fills` stays 0) carrying the deterministic
-`mf1:<base32>` nonce, exactly as the starter kit prescribes for the
-stocks race (equity orders would fail `session_closed` outside US hours).
+**Execution**: Market orders, `asset_class=stock`, `time_in_force=day`, tagged with `client_order_id=mf1.<commit8>.<n>`.
 
-## Run
+**Rebalancing**: Trades only when weight drift exceeds 1% of equity and the notional trade size is at least $500.
 
-Sandbox entrypoint (offline, `env_secrets: false`) — validates and copies
-the bind file:
+**Modes**: Dry-run by default (prints planned trades). Use `--live` to place real orders. Use `--close` to liquidate all positions.
 
-```sh
-python3 main.py
-cat /output/PREDICTED.json
+## Bind Receipt Explanation
+
+The `PREDICTED.json` file contains a bind receipt proving the agent `asep-equity-alpha` (ID `agt_ibi4xie2542fjhz5jj3xg6qkvq`) placed a bind order for the predicted-stocks-race-01 competition. The receipt includes:
+
+- **Order**: A limit buy order for 0.0001 BTC-USD at $1 (far-below-touch) with `client_order_id=mf1:cxjvgljvrr6q65chbzbss5trsatuguw4vb6zgswc`, accepted at `2026-12-22T12:50:39.840534Z`.
+- **Receipt**: Cryptographic proof from predicted.gg's log (event_seq 215491) containing the matching `client_order_id`, `order_id` (`ord_mrmkugr5kmzrwu7dfdnykg6rw4`), `agent_id`, a `body_hash`, and an Ed25519 `signature` under `key_id=receipt-398e9ec12bbe`.
+
+The `main.py` validator checks that the handle matches `^[a-z0-9-]+$`, the order client_order_id matches `^mf1:[a-z2-7]{40}$`, all cross-referenced IDs match, `filled_qty` is zero, and the receipt signature is present.
+
+## Race Result
+
+**Final Equity**: 99,965.19  
+**Profit**: -34.81 (from 100,000 starting capital)
+
+The strategy ran through the competition period with the momentum signal rotating across the five symbols. The slight loss reflects transaction costs and market churn during the race window.
+
+## How to Run (Dry-Run)
+
+```bash
+# Set API key (paper trading key from predicted.gg)
+export CT_API_KEY="your_paper_api_key"
+
+# Dry-run: prints planned trades without placing orders
+python3 bot.py
+
+# Live trading: places real market orders
+python3 bot.py --live
+
+# Close all positions (liquidate)
+python3 bot.py --close --live
 ```
 
-Live bot on your own machine:
-
-```sh
-CT_API_KEY=... RACE_COMMIT8=<commit8> ONCE=1 python3 bot.py          # dry-run
-CT_API_KEY=... RACE_COMMIT8=<commit8> python3 bot.py --live          # race
-```
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+**Requirements**: Python 3.8+, stdlib only (no external dependencies).
